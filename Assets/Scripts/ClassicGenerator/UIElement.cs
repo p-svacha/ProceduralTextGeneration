@@ -63,7 +63,7 @@ public class UIElement : MonoBehaviour
         textElement.transform.SetParent(parent, false);
         Text text = textElement.AddComponent<Text>();
         text.text = content;
-        Font ArialFont = (Font)Resources.GetBuiltinResource(typeof(Font), "Arial.ttf");
+        Font ArialFont = (Font)Resources.GetBuiltinResource(typeof(Font), "LegacyRuntime.ttf");
         text.font = ArialFont;
         text.material = ArialFont.material;
         text.fontStyle = fontStyle;

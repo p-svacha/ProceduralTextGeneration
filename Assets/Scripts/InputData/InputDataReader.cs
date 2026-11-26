@@ -2,6 +2,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
+using System.Text.RegularExpressions;
 using UnityEngine;
 
 public static class InputDataReader
@@ -17,7 +18,11 @@ public static class InputDataReader
         //{ "FaberSongs", InputDataType.SingleLine},
         //{ "FaberSongText", InputDataType.MultiLine},
         { "Usernames", InputDataType.SingleLine},
+        {"EsportUsernames", InputDataType.SingleLine },
+        {"EsportTeams", InputDataType.SingleLine },
         { "Murlyndium", InputDataType.SingleLine},
+        { "Species", InputDataType.SingleLineClean},
+        { "Teams", InputDataType.SingleLineClean},
         //{ "Test", InputDataType.SingleLine},
        
     };
@@ -38,7 +43,11 @@ public static class InputDataReader
             switch (inputDataType)
             {
                 case InputDataType.SingleLine:
-                    ReadSingleLineInputs(category);
+                    ReadSingleLineInputs(category, cleanInputs: false);
+                    break;
+
+                case InputDataType.SingleLineClean:
+                    ReadSingleLineInputs(category, cleanInputs: true);
                     break;
 
                 case InputDataType.MultiLine:
@@ -77,7 +86,7 @@ public static class InputDataReader
         return words;
     }
 
-    private static void ReadSingleLineInputs(string category)
+    private static void ReadSingleLineInputs(string category, bool cleanInputs)
     {
         List<string> duplicates = new List<string>();
         Dictionary<string, int> charOccurences = new Dictionary<string, int>();
@@ -87,21 +96,26 @@ public static class InputDataReader
         System.IO.StreamReader file = new System.IO.StreamReader("Assets/Resources/InputData/" + category + ".txt", Encoding.UTF8);
         while ((line = file.ReadLine()) != null)
         {
-            foreach(char c in line)
+            if (string.IsNullOrWhiteSpace(line)) continue; // Skip empty lines
+
+            string cleanLine = cleanInputs ? StringCleaner.Clean(line) : line;
+            if (InputWords[category].Contains(cleanLine)) duplicates.Add(cleanLine);
+            else InputWords[category].Add(cleanLine);
+
+            // Count char occurences
+            foreach (char c in cleanLine)
             {
                 string s = c.ToString();
                 if (charOccurences.ContainsKey(s)) charOccurences[s]++;
                 else charOccurences.Add(s, 1);
             }
-            if (InputWords[category].Contains(line)) duplicates.Add(line);
-            else InputWords[category].Add(line);
         }
         file.Close();
 
         if (duplicates.Count > 0)
         {
             string s = "";
-            s += category + ": " + duplicates.Count + " entries are duplicate:\n";
+            s += category + ": " + duplicates.Count + " entries are duplicate (they were not added multiple times):\n";
             foreach (string d in duplicates) s += d + "\n";
             Debug.LogWarning(s);
         }
@@ -142,5 +156,101 @@ public static class InputDataReader
     {
         if (acceptedChars == "") return true;
         return word.All(x => acceptedChars.Contains(x));
+    }
+}
+
+public static class StringCleaner
+{
+    /// <summary>
+    /// Cleans a string by:
+    /// 1. Making it lowercase
+    /// 2. Replacing all apostrophe-like characters with a plain apostrophe (')
+    /// 3. Removing all characters except lowercase letters, spaces, hyphens, and apostrophes
+    /// </summary>
+    public static string Clean(string input)
+    {
+        if (string.IsNullOrEmpty(input)) return string.Empty;
+
+        // Lowercase
+        string result = input.ToLowerInvariant();
+
+        // Normalize apostrophes
+        result = result.Replace("’", "'")
+                       .Replace("‘", "'")
+                       .Replace("‛", "'")
+                       .Replace("`", "'")
+                       .Replace("´", "'");
+
+        // Replace numbers with a general #
+        result = result.Replace('0', '#')
+            .Replace('1', '#')
+            .Replace('2', '#')
+            .Replace('3', '#')
+            .Replace('4', '#')
+            .Replace('5', '#')
+            .Replace('6', '#')
+            .Replace('7', '#')
+            .Replace('8', '#')
+            .Replace('9', '#');
+
+        // Replace special letter variants with their base letter
+        result = result.Replace("á", "a")
+                       .Replace("à", "a")
+                       .Replace("ä", "a")
+                       .Replace("â", "a")
+                       .Replace("ã", "a")
+                       .Replace("å", "a")
+                       .Replace("ā", "a")
+                       .Replace("ă", "a")
+                       .Replace("ą", "a")
+                       .Replace("ç", "c")
+                       .Replace("ć", "c")
+                       .Replace("č", "c")
+                       .Replace("ď", "d")
+                       .Replace("é", "e")
+                       .Replace("è", "e")
+                       .Replace("ë", "e")
+                       .Replace("ê", "e")
+                       .Replace("ě", "e")
+                       .Replace("ē", "e")
+                       .Replace("ė", "e")
+                       .Replace("ę", "e")
+                       .Replace("í", "i")
+                       .Replace("ì", "i")
+                       .Replace("ï", "i")
+                       .Replace("î", "i")
+                       .Replace("ī", "i")
+                       .Replace("į", "i")
+                       .Replace("ł", "l")
+                       .Replace("ń", "n")
+                       .Replace("ň", "n")
+                       .Replace("ñ", "n")
+                       .Replace("ó", "o")
+                       .Replace("ò", "o")
+                       .Replace("ö", "o")
+                       .Replace("ô", "o")
+                       .Replace("õ", "o")
+                       .Replace("ø", "o")
+                       .Replace("ō", "o")
+                       .Replace("ő", "o")
+                       .Replace("ř", "r")
+                       .Replace("ś", "s")
+                       .Replace("š", "s")
+                       .Replace("ş", "s")
+                       .Replace("ť", "t")
+                       .Replace("ú", "u")
+                       .Replace("ü", "u");
+
+        // Replace some special chars
+        result = result.Replace("ß", "ss");
+        result = result.Replace("æ", "ae");
+        result = result.Replace("œ", "oe");
+        result = result.Replace("þ", "th");
+        result = result.Replace("ð", "d");
+
+        result = result.Replace("-", " ");
+        result = result.Replace("'", "");
+
+        return result;
     }
 }

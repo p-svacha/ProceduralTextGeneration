@@ -211,7 +211,40 @@ public class GeneratorUI : UIElement
             else iterationsWithoutNewWord++;
             
         }
-        UpdateUI(MarkovWordGenerator.InputWords[CurrentCategory], CurrentOutput);
+
+        // Experimental: Output modifications
+        List<string> modifiedOutput = new List<string>();
+        foreach (string word in CurrentOutput)
+        {
+            // Replace # with random numbers
+            string newWord = "";
+            foreach (char c in word)
+            {
+                if (c == '#') newWord += Random.Range(0, 10).ToString();
+                else newWord += c;
+            }
+            string modifiedWord = newWord;
+
+            // Capitalize each word
+            string[] wordParts = modifiedWord.Split(' ');
+            for (int i = 0; i < wordParts.Length; i++)
+            {
+                if (wordParts[i].Length > 0)
+                {
+                    wordParts[i] = char.ToUpper(wordParts[i][0]) + wordParts[i].Substring(1);
+                }
+
+                // Full caps words <= 3 letters
+                if (wordParts[i].Length <= 3)
+                {
+                    wordParts[i] = wordParts[i].ToUpper();
+                }
+            }
+            modifiedWord = string.Join(" ", wordParts);
+            modifiedOutput.Add(modifiedWord);
+        }
+
+        UpdateUI(MarkovWordGenerator.InputWords[CurrentCategory], modifiedOutput);
     }
 
     private void NGramSlider_OnValueChanged(float value)
